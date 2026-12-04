@@ -114,14 +114,38 @@ featureButtons.forEach(button => {
 const brightnessSlider = document.querySelector("#brightness-slider");
 const brightnessPreview = document.querySelector("#display-preview");
 const brightnessValue = document.querySelector("#brightness-value");
-brightnessSlider?.addEventListener("input", () => {
+const displayNits = document.querySelector("#display-nits");
+const displayClock = document.querySelector("#display-clock");
+
+const updateDisplayReadout = () => {
+    if (!brightnessSlider) return;
     const value = Number(brightnessSlider.value);
+    brightnessSlider.style.setProperty("--brightness-level", `${value}%`);
     if (brightnessPreview) {
         brightnessPreview.style.setProperty("--preview-brightness", String(value / 100));
         brightnessPreview.setAttribute("aria-label", `Illustrative display preview at ${value}% brightness`);
     }
     if (brightnessValue) brightnessValue.value = `${value}%`;
-});
+    if (displayNits) {
+        const simulatedNits = Math.round(1000 + ((value - 15) / 85) * 9000);
+        displayNits.textContent = simulatedNits.toLocaleString();
+    }
+};
+
+brightnessSlider?.addEventListener("input", updateDisplayReadout);
+updateDisplayReadout();
+
+const updateDisplayClock = () => {
+    if (displayClock) {
+        displayClock.textContent = new Intl.DateTimeFormat(undefined, {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false
+        }).format(new Date());
+    }
+};
+updateDisplayClock();
+window.setInterval(updateDisplayClock, 1000);
 
 const refreshGauge = document.querySelector("#refresh-gauge");
 const refreshValue = document.querySelector("#refresh-value");
@@ -139,34 +163,31 @@ if (refreshGauge && refreshValue) {
         refreshGauge.setAttribute("aria-valuenow", String(roundedValue));
     };
 
+    const refreshFill = document.querySelector("#refresh-meter-fill");
+    let refreshTimer;
+
     const startRefreshAnimation = () => {
-        const duration = 2800;
-        const startTime = performance.now();
-
-        const animateRefresh = now => {
-            const elapsed = now - startTime;
-            const progress = Math.min(elapsed / duration, 1);
-            const easedProgress = 1 - Math.pow(1 - progress, 3);
-
-            updateRefresh(easedProgress * maxRefresh);
-
-            if (progress < 1) requestAnimationFrame(animateRefresh);
-        };
-
-        updateRefresh(0);
-        requestAnimationFrame(animateRefresh);
+        if (reduceMotion || refreshTimer) return;
+        const startedAt = performance.now();
+        refreshTimer = window.setInterval(() => {
+            const phase = (performance.now() - startedAt) / 1250;
+            const value = 132 + Math.round((Math.sin(phase) + 1) * 16.5);
+            updateRefresh(value);
+            if (refreshFill) refreshFill.style.width = `${(value / maxRefresh) * 100}%`;
+        }, 100);
     };
 
     if (reduceMotion) {
         updateRefresh(maxRefresh);
+        if (refreshFill) refreshFill.style.width = "100%";
     } else if ("IntersectionObserver" in window) {
-        updateRefresh(0);
         const refreshObserver = new IntersectionObserver(entries => {
-            if (entries.some(entry => entry.isIntersecting)) {
-                refreshObserver.disconnect();
-                startRefreshAnimation();
+            if (entries.some(entry => entry.isIntersecting)) startRefreshAnimation();
+            else if (refreshTimer) {
+                window.clearInterval(refreshTimer);
+                refreshTimer = null;
             }
-        }, { threshold: 0.25 });
+        }, { threshold: 0.2 });
         refreshObserver.observe(refreshGauge);
     } else {
         startRefreshAnimation();
@@ -178,39 +199,100 @@ refreshGaugeStyle.textContent =
     "#display-gpu .refresh-gauge { transition: background 80ms linear; }";
 document.head.append(refreshGaugeStyle);
 
-const gpuModes = document.querySelectorAll("[data-gpu-mode]");
 const gpuChip = document.querySelector("#gpu-chip");
-const gpuWorkload = document.querySelector("#gpu-workload");
-const gpuStatus = document.querySelector("#gpu-status");
-const gpuToggle = document.querySelector("#gpu-toggle");
-const gpuCoreGrid = document.querySelector("#gpu-core-grid");
-gpuCoreGrid?.replaceChildren(...Array.from({ length: 48 }, (_, index) => {
-    const core = document.createElement("span");
-    core.className = "gpu-core";
-    core.style.setProperty("--tile-delay", `${(index % 8) * 90 + Math.floor(index / 8) * 65}ms`);
-    return core;
-}));
+const socSelectButtons = document.querySelectorAll("[data-soc-select]");
+const socPartButtons = document.querySelectorAll("[data-soc-part]");
+const socStatus = document.querySelector("#gpu-status");
+const socPanel = {
+    role: document.querySelector("#soc-role"),
+    title: document.querySelector("#soc-info-title"),
+    description: document.querySelector("#soc-description"),
+    first: document.querySelector("#soc-highlight-one"),
+    firstLabel: document.querySelector("#soc-highlight-label-one"),
+    second: document.querySelector("#soc-highlight-two"),
+    secondLabel: document.querySelector("#soc-highlight-label-two")
+};
+const socDetails = {
+    cpu: {
+        status: "CPU SELECTED", role: "GENERAL-PURPOSE COMPUTE", name: "CPU", fullName: "Central Processing Unit",
+        description: "Coordinates operating-system tasks and everyday app workloads, keeping the whole experience responsive.",
+        first: "FAST", firstLabel: "task switching", second: "MULTI", secondLabel: "workload orchestration"
+    },
+    gpu: {
+        status: "GPU SELECTED", role: "PARALLEL GRAPHICS ENGINE", name: "GPU", fullName: "Graphics Processing Unit",
+        description: "Handles parallel visual work for smooth interfaces, detailed game worlds and advanced real-time rendering effects.",
+        first: "165Hz", firstLabel: "illustrative display target", second: "REAL-TIME", secondLabel: "graphics workloads"
+    },
+    npu: {
+        status: "NPU SELECTED", role: "ON-DEVICE AI ACCELERATOR", name: "NPU", fullName: "Neural Processing Unit",
+        description: "Accelerates supported AI tasks on device, from image understanding to intelligent features, with efficient dedicated processing.",
+        first: "ON-DEVICE", firstLabel: "AI task acceleration", second: "LOW-LATENCY", secondLabel: "inference workloads"
+    }
+};
 
-gpuModes.forEach(button => {
-    button.addEventListener("click", () => {
-        const mode = button.dataset.gpuMode;
-        gpuChip?.setAttribute("data-mode", mode);
-        gpuModes.forEach(item => {
-            const selected = item === button;
-            item.classList.toggle("is-active", selected);
-            item.setAttribute("aria-pressed", String(selected));
-        });
-        if (gpuWorkload) gpuWorkload.textContent = button.textContent.trim().toUpperCase();
-        if (gpuStatus) gpuStatus.textContent = mode === "compute" ? "COMPUTING" : mode === "raytrace" ? "LIGHTING" : "RENDERING";
+function selectSocComponent(component) {
+    const detail = socDetails[component];
+    if (!detail) return;
+    gpuChip?.setAttribute("data-selected", component);
+    if (socStatus) socStatus.textContent = detail.status;
+    socSelectButtons.forEach(button => {
+        const selected = button.dataset.socSelect === component;
+        button.classList.toggle("is-active", selected);
+        button.setAttribute("aria-pressed", String(selected));
     });
-});
+    socPartButtons.forEach(button => {
+        const selected = button.dataset.socPart === component;
+        button.classList.toggle("is-active", selected);
+        button.setAttribute("aria-pressed", String(selected));
+    });
+    if (socPanel.role) socPanel.role.textContent = detail.role;
+    if (socPanel.title) socPanel.title.innerHTML = `${detail.name} <span>${detail.fullName}</span>`;
+    if (socPanel.description) socPanel.description.textContent = detail.description;
+    if (socPanel.first) socPanel.first.textContent = detail.first;
+    if (socPanel.firstLabel) socPanel.firstLabel.textContent = detail.firstLabel;
+    if (socPanel.second) socPanel.second.textContent = detail.second;
+    if (socPanel.secondLabel) socPanel.secondLabel.textContent = detail.secondLabel;
+}
 
-gpuToggle?.addEventListener("click", () => {
-    const isRunning = gpuToggle.getAttribute("aria-pressed") === "true";
-    gpuToggle.setAttribute("aria-pressed", String(!isRunning));
-    gpuToggle.textContent = isRunning ? "Resume animation" : "Pause animation";
-    gpuChip?.classList.toggle("is-paused", isRunning);
-});
+socSelectButtons.forEach(button => button.addEventListener("click", () => selectSocComponent(button.dataset.socSelect)));
+socPartButtons.forEach(button => button.addEventListener("click", () => selectSocComponent(button.dataset.socPart)));
+
+const socMeters = Array.from(document.querySelectorAll("[data-meter]"));
+if (socMeters.length) {
+    const reduceSocMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let meterTimer;
+    const updateSocMeters = () => {
+        const time = performance.now() / 1000;
+        socMeters.forEach((meter, index) => {
+            const value = Math.round(48 + ((Math.sin(time * (1.1 + index * .17) + index * 2) + 1) * 24));
+            meter.style.setProperty("--meter-level", `${value}%`);
+            meter.setAttribute("role", "meter");
+            meter.setAttribute("aria-label", `${meter.dataset.meter.toUpperCase()} illustrative simulated load`);
+            meter.setAttribute("aria-valuemin", "0");
+            meter.setAttribute("aria-valuemax", "100");
+            meter.setAttribute("aria-valuenow", String(value));
+            const valueLabel = meter.parentElement?.querySelector("b");
+            if (valueLabel) valueLabel.textContent = `${value}%`;
+        });
+    };
+    const startSocMeters = () => {
+        if (meterTimer || reduceSocMotion) return;
+        updateSocMeters();
+        meterTimer = window.setInterval(updateSocMeters, 140);
+    };
+    if (reduceSocMotion) updateSocMeters();
+    else if ("IntersectionObserver" in window) {
+        const socObserver = new IntersectionObserver(entries => {
+            if (entries.some(entry => entry.isIntersecting)) startSocMeters();
+            else if (meterTimer) {
+                window.clearInterval(meterTimer);
+                meterTimer = null;
+            }
+        }, { threshold: 0.1 });
+        const die = document.querySelector(".soc-die");
+        if (die) socObserver.observe(die);
+    } else startSocMeters();
+}
 
 const galleryCards = Array.from(document.querySelectorAll(".gallery-card"));
 const lightbox = document.querySelector(".lightbox");
@@ -314,7 +396,7 @@ window.addEventListener("scroll", updateScrollUI, { passive: true });
 updateScrollUI();
 backToTop?.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
-const revealItems = document.querySelectorAll(".gallery-card, .spec-card, .display-info > div, .camera-content, .showcase-card, .spec-list-heading, .table-container > div");
+const revealItems = document.querySelectorAll(".site-header, .hero, .ticker, main > section, .site-footer > *, .gallery-card, .spec-card, .display-info > div, .camera-content, .showcase-card, .spec-list-heading, .table-container > div");
 if ("IntersectionObserver" in window) {
     const revealObserver = new IntersectionObserver(entries => {
         entries.forEach(entry => {

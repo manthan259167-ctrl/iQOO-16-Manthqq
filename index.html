@@ -133,13 +133,13 @@
 </p>
                     <div class="display-preview" id="display-preview" style="--preview-brightness: .58" role="img" aria-label="Illustrative display preview at medium brightness">
                         <div class="preview-glow" aria-hidden="true"></div>
-                        <div class="preview-top"><span>09:41</span><span>● ● ▰</span></div>
+                        <div class="preview-top"><span id="display-clock">09:41</span><span class="preview-signal"><i></i><i></i><i></i> iQOO 16</span></div>
                         <div class="preview-content"><span class="preview-orb" aria-hidden="true"></span><span class="preview-kicker">A WORLD IN DETAIL</span><strong>2K<span>AMOLED</span></strong><small>165Hz REFRESH RATE</small></div>
-                        <div class="preview-bottom"><span>10,000 NITS LOCAL PEAK</span><span>iQOO 16</span></div>
+                        <div class="preview-bottom"><span><b id="display-nits">5,450</b> NITS · SIMULATED PEAK</span><span>DISPLAY / 01</span></div>
                     </div>
                     <div class="brightness-control"><label for="brightness-slider">Preview brightness <output id="brightness-value" for="brightness-slider">58%</output></label><input id="brightness-slider" type="range" min="15" max="100" value="58" aria-label="Adjust the illustrative display brightness"><div class="range-labels"><span>LOW</span><span>SIMULATED · NOT A NIT METER</span><span>HIGH</span></div></div>
                     <div class="refresh-demo" aria-label="Refresh-rate animation">
-                        <div class="refresh-copy"><span class="refresh-kicker">REFRESH RATE / LIVE DEMO</span><p>Watch the refresh rate climb</p><small>Illustrative animation · up to 165Hz</small></div>
+                        <div class="refresh-copy"><span class="refresh-kicker">REFRESH RATE / LIVE DEMO</span><p>Watch the refresh rate climb</p><small>Illustrative animation · not a device measurement</small><div class="refresh-meter" aria-hidden="true"><span id="refresh-meter-fill"></span></div><span class="refresh-meter-caption">LIVE SIMULATION <b>0–165 Hz</b></span></div>
                         <div class="refresh-gauge" id="refresh-gauge" role="progressbar" aria-label="Illustrative refresh rate animation" aria-valuemin="0" aria-valuemax="165" aria-valuenow="0" style="--refresh-progress: 0%">
                             <div class="refresh-gauge-inner"><strong id="refresh-value">0</strong><span>Hz</span></div>
                         </div>
@@ -147,20 +147,46 @@
                     <p class="demo-footnote">All brightness and refresh-rate visuals are illustrative simulations, not live device measurements. Actual viewing experience may vary depending on content, display settings and usage conditions.</p>
                 </article>
                 <article class="gpu-demo" aria-labelledby="gpu-title">
-                    <div class="demo-topline"><span>02 / GRAPHICS LAB</span><span class="gpu-live"><i aria-hidden="true"></i> LIVE VISUALIZATION</span></div>
-                    <h3 id="gpu-title">Graphics without limits</h3>
-                    <p class="demo-intro">Experience graphics processing in motion through an interactive visual showcase. Explore how complex workloads move through a processor, bringing rendering, computation and advanced graphics concepts to life.</p>
-                    <div class="gpu-chip" id="gpu-chip" data-mode="graphics" role="img" aria-label="Animated illustrative GPU workload visualization">
-                        <div class="gpu-chip-head"><span>GRAPHICS PROCESSING</span><span class="gpu-chip-status" id="gpu-status">RENDERING</span></div>
-                        <div class="gpu-core-grid" id="gpu-core-grid" aria-hidden="true"></div>
-                        <div class="gpu-chip-foot"><span>WORKLOAD <b id="gpu-workload">GRAPHICS</b></span><span>VISUAL DEMO <b>NOT A BENCHMARK</b></span></div>
+                    <div class="demo-topline"><span>02 / CHIPSET ARCHITECTURE</span><span class="gpu-live"><i aria-hidden="true"></i> INTERACTIVE DIE MAP</span></div>
+                    <h3 id="gpu-title">Power, orchestrated.</h3>
+                    <p class="demo-intro">Explore the specialized engines inside a modern flagship chipset. Select a component to illuminate its place in the architecture and see what it is designed to do.</p>
+                    <div class="soc-selector" role="group" aria-label="Select a chipset component">
+                        <button type="button" class="soc-select is-active" data-soc-select="cpu" aria-pressed="true">01 <span>CPU</span></button>
+                        <button type="button" class="soc-select" data-soc-select="gpu" aria-pressed="false">02 <span>GPU</span></button>
+                        <button type="button" class="soc-select" data-soc-select="npu" aria-pressed="false">03 <span>NPU</span></button>
                     </div>
-                    <div class="gpu-controls" role="group" aria-label="Choose illustrative GPU animation mode">
-                        <button class="gpu-mode is-active" type="button" data-gpu-mode="graphics" aria-pressed="true">Graphics</button>
-                        <button class="gpu-mode" type="button" data-gpu-mode="compute" aria-pressed="false">Compute</button>
-                        <button class="gpu-mode" type="button" data-gpu-mode="raytrace" aria-pressed="false">Ray trace</button>
-                        <button class="gpu-toggle" id="gpu-toggle" type="button" aria-pressed="true">Pause animation</button>
+                    <div class="gpu-chip soc-chip" id="gpu-chip" data-selected="cpu">
+                        <div class="gpu-chip-head"><span>iQOO 16 · COMPUTE PLATFORM</span><span class="gpu-chip-status" id="gpu-status">CPU SELECTED</span></div>
+                        <div class="soc-die" aria-label="Illustrative chipset layout with CPU, GPU, NPU and supporting blocks">
+                            <button class="soc-component soc-cpu is-active" type="button" data-soc-part="cpu" aria-pressed="true" aria-label="Select CPU: central processing cluster">
+                                <span class="soc-block-heading"><b>CPU</b><small>GENERAL-PURPOSE COMPUTE</small></span>
+                                <span class="soc-tiles cpu-tiles" aria-hidden="true"><i>P-CORE 01</i><i>P-CORE 02</i><i>E-CORE 01</i><i>E-CORE 02</i></span>
+                                <span class="soc-activity"><span>SIMULATED LOAD</span><span class="soc-meter" data-meter="cpu"><i></i></span><b>--%</b></span>
+                                <span class="soc-block-foot">CONTROL · LOGIC · MULTITASKING</span>
+                            </button>
+                            <button class="soc-component soc-gpu" type="button" data-soc-part="gpu" aria-pressed="false" aria-label="Select GPU: graphics processing cluster">
+                                <span class="soc-block-heading"><b>GPU</b><small>PARALLEL GRAPHICS ENGINE</small></span>
+                                <span class="soc-tiles gpu-tiles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                                <span class="soc-activity"><span>SIMULATED LOAD</span><span class="soc-meter" data-meter="gpu"><i></i></span><b>--%</b></span>
+                                <span class="soc-block-foot">SHADERS · RAY TRACING · RENDER</span>
+                            </button>
+                            <button class="soc-component soc-npu" type="button" data-soc-part="npu" aria-pressed="false" aria-label="Select NPU: on-device AI accelerator">
+                                <span class="soc-block-heading"><b>NPU</b><small>ON-DEVICE AI ACCELERATOR</small></span>
+                                <span class="soc-tiles npu-tiles" aria-hidden="true"><i>AI</i><i>AI</i><i>AI</i><i>AI</i></span>
+                                <span class="soc-activity"><span>SIMULATED LOAD</span><span class="soc-meter" data-meter="npu"><i></i></span><b>--%</b></span>
+                                <span class="soc-block-foot">INFERENCE · VISION · LANGUAGE</span>
+                            </button>
+                            <div class="soc-support soc-cache"><span>L3 CACHE</span><b>SHARED MEMORY</b></div>
+                            <div class="soc-support soc-memory"><span>MEMORY</span><b>CONTROLLER</b></div>
+                            <div class="soc-support soc-io"><span>ISP · DSP</span><b>MEDIA / I-O</b></div>
+                            <div class="soc-bus" aria-hidden="true"><span>HIGH-SPEED FABRIC</span></div>
+                        </div>
+                        <div class="gpu-chip-foot"><span>ARCHITECTURE VIEW <b>ILLUSTRATIVE</b></span><span>PERFORMANCE FIGURES <b>SIMULATED</b></span></div>
                     </div>
+                    <section class="soc-info" aria-live="polite" aria-atomic="true" aria-labelledby="soc-info-title">
+                        <div class="soc-info-copy"><span class="soc-info-kicker" id="soc-role">GENERAL-PURPOSE COMPUTE</span><h4 id="soc-info-title">CPU <span>Central Processing Unit</span></h4><p id="soc-description">Coordinates operating-system tasks and everyday app workloads, keeping the whole experience responsive.</p></div>
+                        <div class="soc-highlights" aria-label="Illustrative performance highlights"><div><b id="soc-highlight-one">FAST</b><span id="soc-highlight-label-one">task switching</span></div><div><b id="soc-highlight-two">MULTI</b><span id="soc-highlight-label-two">workload orchestration</span></div><p>Illustrative highlights only · not actual benchmarks</p></div>
+                    </section>
                 </article>
             </div>
         </section>
@@ -338,10 +364,16 @@
         </a>
     </div>
 
-    <p class="footer-copyright">
-        © 2026 iQOO. All Rights Reserved. 
-        <span>Independent Fan-Made Concept Website · Not Officially Affiliated with iQOO.</span>
-    </p>
+    
+<p class="footer-copyright">
+  © 2026 iqOO. All Rights Reserved.
+  <span class="footer-credit">
+    Independent Fan-Made Concept Website • Not Officially Affiliated with iqOO.
+  </span>
+  <span class="footer-credit">
+    ✦ Crafted with care by Manthqq ✦
+  </span>
+</p>
 
 </footer>
 
