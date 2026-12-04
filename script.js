@@ -139,9 +139,7 @@ if (refreshGauge && refreshValue) {
         refreshGauge.setAttribute("aria-valuenow", String(roundedValue));
     };
 
-    if (reduceMotion) {
-        updateRefresh(maxRefresh);
-    } else {
+    const startRefreshAnimation = () => {
         const duration = 2800;
         const startTime = performance.now();
 
@@ -152,13 +150,26 @@ if (refreshGauge && refreshValue) {
 
             updateRefresh(easedProgress * maxRefresh);
 
-            if (progress < 1) {
-                requestAnimationFrame(animateRefresh);
-            }
+            if (progress < 1) requestAnimationFrame(animateRefresh);
         };
 
         updateRefresh(0);
         requestAnimationFrame(animateRefresh);
+    };
+
+    if (reduceMotion) {
+        updateRefresh(maxRefresh);
+    } else if ("IntersectionObserver" in window) {
+        updateRefresh(0);
+        const refreshObserver = new IntersectionObserver(entries => {
+            if (entries.some(entry => entry.isIntersecting)) {
+                refreshObserver.disconnect();
+                startRefreshAnimation();
+            }
+        }, { threshold: 0.25 });
+        refreshObserver.observe(refreshGauge);
+    } else {
+        startRefreshAnimation();
     }
 }
 
